@@ -1,0 +1,19 @@
+# secrets
+.env
+.env.*
+!.env.example
+# documents are downloaded by hand, never committed
+data/docs/*
+!data/docs/.gitkeep
+data/chroma/
+logs/
+# eval runs contain document excerpts; only results.md is committed
+evals/runs/
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.idea/
+.vscode/
+.DS_Store

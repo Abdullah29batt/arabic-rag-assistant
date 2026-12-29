@@ -1,0 +1,45 @@
+# First run:
+#   docker compose up -d ollama
+#   docker compose exec ollama ollama pull qwen2.5:3b
+#   docker compose run --rm api python -m src.ingest
+#   docker compose up -d
+services:
+  ollama:
+    image: ollama/ollama
+    volumes: [ollama:/root/.ollama]
+
+  api:
+    build: .
+    image: arabic-rag-assistant
+    env_file: [{path: .env, required: false}]
+    environment:
+      OLLAMA_URL: http://ollama:11434
+    ports: ["127.0.0.1:8000:8000"]
+    volumes:
+      - ./data/docs:/app/data/docs:ro
+      - chroma:/app/data/chroma
+      - logs:/app/logs
+      - models:/models
+    depends_on: [ollama]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://localhost:8000/health')"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 300s  # the first start downloads the models
+
+  ui:
+    image: arabic-rag-assistant
+    command: streamlit run src/ui.py --server.address 0.0.0.0 --server.headless true --browser.gatherUsageStats false
+    environment:
+      API_URL: http://api:8000
+      API_KEY: ${API_KEY:-}
+    ports: ["127.0.0.1:8501:8501"]
+    depends_on:
+      api: {condition: service_healthy}
+
+volumes:
+  ollama:
+  chroma:
+  logs:
+  models:
